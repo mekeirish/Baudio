@@ -13,7 +13,7 @@
     min-height: 100dvh;
     padding: 20px 16px;
   }
-  main { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; }
+  main { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; padding-bottom: 100px; }
   header { display: flex; justify-content: space-between; align-items: center; }
   h1 { font-size: 22px; }
   textarea, input, button { font: inherit; border-radius: 12px; }
@@ -34,6 +34,21 @@
   #enregistrer { background: #238636; color: #fff; }
   audio { width: 100%; }
   #message { min-height: 1.4em; color: #f0b429; text-align: center; }
+#progression { display: grid; gap: 6px; text-align: center; font-size: 14px; }
+#progression[hidden] { display: none; }
+#barre { width: 100%; height: 10px; accent-color: #2f81f7; }
+#console { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 12px; }
+#logs {
+  margin: 10px 0;
+  max-height: 220px;
+  overflow: auto;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#copier { background: #30363d; color: inherit; width: 100%; }
 </style>
 <meta property="og:title" content="Baudio">
 <meta name="twitter:title" content="Baudio">
@@ -74,36 +89,80 @@
   </header>
 
   <section id="reglages" hidden>
-    <input id="url" type="url" placeholder="Adresse du Worker (https://...workers.dev)">
-    <input id="code" type="password" placeholder="Code d'accès">
+    <input id="cle" type="password" placeholder="Clé API Gemini" autocomplete="off">
     <button id="enregistrer">Enregistrer</button>
   </section>
 
   <textarea id="texte" maxlength="3000" placeholder="Écris le texte à lire..."></textarea>
   <button id="lire">▶ Lire</button>
   <p id="message"></p>
+  <div id="progression" hidden>
+    <progress id="barre" max="100"></progress>
+    <p id="etape"></p>
+  </div>
   <audio id="lecteur" controls hidden></audio>
+  <details id="console">
+    <summary>Console</summary>
+    <pre id="logs"></pre>
+    <button id="copier">Copier les logs</button>
+  </details>
 </main>
 
 <script>
   const $ = id => document.getElementById(id);
   let dernierTexte = "";
+  const WORKER_URL = "https://voix-algenib.mmm1747lb.workers.dev";
+  function log(message) {
+    const heure = new Date().toLocaleTimeString("fr-FR");
+    $("logs").textContent += "[" + heure + "] " + message + "\n";
+    $("logs").scrollTop = $("logs").scrollHeight;
+  }
+  async function recevoirAudio(reponse, surProgression) {
+    const total = Number(reponse.headers.get("Content-Length")) || 0;
+    if (!reponse.body) return reponse.blob();
+
+    const lecteurFlux = reponse.body.getReader();
+    const morceaux = [];
+    let recu = 0;
+    while (true) {
+      const { done, value } = await lecteurFlux.read();
+      if (done) break;
+      morceaux.push(value);
+      recu += value.length;
+      surProgression(recu, total);
+    }
+    return new Blob(morceaux, { type: "audio/wav" });
+  }
 
   function lireStockage(cle) {
     try { return localStorage.getItem(cle) || ""; } catch (e) { return ""; }
   }
 
-  $("url").value = lireStockage("voix_url");
-  $("code").value = lireStockage("voix_code");
-  $("reglages").hidden = Boolean($("url").value && $("code").value);
+  $("cle").value = lireStockage("voix_cle");
+  $("reglages").hidden = Boolean($("cle").value);
 
   $("reglagesBtn").onclick = () => { $("reglages").hidden = !$("reglages").hidden; };
 
+  $("copier").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($("logs").textContent);
+      $("copier").textContent = "Logs copiés ✔";
+    } catch (e) {
+      $("copier").textContent = "Copie impossible : sélectionne le texte";
+    }
+    setTimeout(() => { $("copier").textContent = "Copier les logs"; }, 2000);
+  };
+
+  window.addEventListener("error", e => log("ERREUR page : " + e.message));
+  window.addEventListener("unhandledrejection", e => log("ERREUR : " + e.reason));
+  log("Application prête.");
+
   $("enregistrer").onclick = () => {
     try {
-      localStorage.setItem("voix_url", $("url").value.trim());
-      localStorage.setItem("voix_code", $("code").value.trim());
-    } catch (e) {}
+      localStorage.setItem("voix_cle", $("cle").value.trim());
+    } catch (e) {
+      log("Impossible d'enregistrer la clé sur ce téléphone.");
+    }
     dernierTexte = "";
     $("reglages").hidden = true;
     $("message").textContent = "Réglages enregistrés.";
@@ -118,12 +177,11 @@
 
   $("lire").onclick = async () => {
     const texte = $("texte").value.trim();
-    const url = $("url").value.trim();
-    const code = $("code").value.trim();
+    const cle = $("cle").value.trim();
 
-    if (!url || !code) {
+    if (!cle) {
       $("reglages").hidden = false;
-      $("message").textContent = "Remplis d'abord les réglages.";
+      $("message").textContent = "Ajoute d'abord ta clé Gemini.";
       return;
     }
     if (!texte) {
@@ -136,24 +194,59 @@
 
     $("lire").disabled = true;
     $("lire").textContent = "Génération...";
+    const debut = Date.now();
+    const secondes = () => Math.round((Date.now() - debut) / 1000);
+    const annulation = new AbortController();
+    const limite = setTimeout(() => annulation.abort(), 120000);
+    let etape = "Google génère la voix";
+
+    const afficher = () => {
+      $("etape").textContent = etape + "… " + secondes() + " s";
+    };
+    $("barre").removeAttribute("value");
+    $("progression").hidden = false;
+    afficher();
+    const chrono = setInterval(afficher, 500);
+    log("Envoi du texte (" + texte.length + " caractères).");
+
     try {
-      const reponse = await fetch(url, {
+      const reponse = await fetch(WORKER_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-app-code": code },
-        body: JSON.stringify({ text: texte })
+        headers: { "Content-Type": "application/json", "x-gemini-key": cle },
+        body: JSON.stringify({ text: texte }),
+        signal: annulation.signal
       });
+      log("Réponse du Worker : " + reponse.status + " après " + secondes() + " s.");
       if (!reponse.ok) {
         const data = await reponse.json().catch(() => ({}));
         throw new Error(data.error || "Erreur " + reponse.status);
       }
+
+      etape = "Réception de l'audio";
+      const audio = await recevoirAudio(reponse, (recu, total) => {
+        if (!total) return;
+        const pourcent = Math.round(recu / total * 100);
+        $("barre").value = pourcent;
+        etape = "Réception de l'audio " + pourcent + " %";
+        afficher();
+      });
+      log("Audio reçu : " + Math.round(audio.size / 1024) + " Ko en " + secondes() + " s.");
+
       URL.revokeObjectURL($("lecteur").src);
-      $("lecteur").src = URL.createObjectURL(await reponse.blob());
+      $("lecteur").src = URL.createObjectURL(audio);
       $("lecteur").hidden = false;
       dernierTexte = texte;
       jouer();
     } catch (e) {
-      $("message").textContent = e instanceof TypeError ? "Impossible de joindre le Worker." : e.message;
+      let erreur = e.message;
+      if (e.name === "AbortError") erreur = "Pas de réponse après 2 minutes. Réessaie.";
+      else if (e instanceof TypeError) erreur = "Impossible de joindre le Worker.";
+      $("message").textContent = erreur;
+      log("ERREUR : " + erreur + " (" + e.name + " : " + e.message + ")");
     } finally {
+      clearInterval(chrono);
+      clearTimeout(limite);
+      $("progression").hidden = true;
       $("lire").disabled = false;
       $("lire").textContent = "▶ Lire";
     }
