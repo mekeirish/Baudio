@@ -198,6 +198,10 @@ main svg { width: 22px; height: 22px; display: block; }
       <button data-balise="&lt;laugh&gt;">Rire</button>
     </div>
     <select id="voix" aria-label="Voix"></select>
+<select id="modele" aria-label="Modèle de Google">
+  <option value="gemini-3.8-flash-tts">Flash · la meilleure qualité</option>
+  <option value="gemini-3.8-flash-lite-tts">Flash-Lite · la réserve</option>
+</select>
     <input id="style" type="text" maxlength="200" placeholder="Style, ex. : chaleureux et énergique" aria-label="Style de la voix (facultatif)">
     <button id="lire">Générer la voix</button>
     <div id="progression" hidden>
@@ -314,7 +318,30 @@ async function recevoirAudio(reponse, surProgression) {
   }
   return new Blob(morceaux, { type });
 }
-function messageErreur(texte, statut) {
+function nomModele(modele) {
+  return modele.includes("lite") ? "Flash-Lite" : "Flash";
+}
+/* Google remet le quota du jour à zéro à minuit, heure du Pacifique : on l'affiche à l'heure du téléphone. */
+function heureRemiseAZero() {
+  const [h, m, s] = new Date()
+    .toLocaleTimeString("en-GB", { timeZone: "America/Los_Angeles" })
+    .split(":").map(Number);
+  const reste = 86400 - (h * 3600 + m * 60 + s);
+  return new Date(Date.now() + reste * 1000)
+    .toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+}
+function messageQuota(detail, modele) {
+  if (!modele) return "Limite gratuite de Google atteinte. Redéploie le Worker pour pouvoir passer sur Flash-Lite.";
+  const autre = modele.includes("lite") ? "Flash" : "Flash-Lite";
+  const parMinute = /per ?minute/i.test(detail);
+  const parJour = /per ?day/i.test(detail);
+  if (parMinute && !parJour) {
+    return "Trop de générations à la suite avec " + nomModele(modele) + ". Attends une minute, ou passe sur " + autre + ".";
+  }
+  const debut = parJour ? "Limite du jour atteinte" : "Limite gratuite atteinte";
+  return debut + " avec " + nomModele(modele) + ". Passe sur " + autre + ", ou réessaie après " + heureRemiseAZero() + ".";
+}
+function messageErreur(texte, statut, modele) {
   let message = "";
   try {
     const data = JSON.parse(texte);
@@ -322,7 +349,7 @@ function messageErreur(texte, statut) {
     message = typeof erreur === "string" ? erreur : erreur.message;
   } catch (e) {}
   log("Détail de l'erreur : " + (message || texte.slice(0, 300) || "aucun"));
-  if (statut === 429) return "Limite gratuite de Google atteinte. Réessaie plus tard.";
+  if (statut === 429) return messageQuota(texte, modele);
   return message || "Erreur " + statut;
 }
 async function extraireSon(blob) {
@@ -755,6 +782,7 @@ function memoriser() {
   try {
     localStorage.setItem("voix_reglages", JSON.stringify({
       voix: $("voix").value,
+      modele: $("modele").value,
       style: $("style").value,
       valeurs: etat.valeurs
     }));
@@ -792,6 +820,8 @@ function restaurer() {
   try {
     const memoire = JSON.parse(lireStockage("voix_reglages") || "{}");
     if (VOIX[memoire.voix]) $("voix").value = memoire.voix;
+    if (memoire.modele) $("modele").value = memoire.modele;
+    if (!$("modele").value) $("modele").selectedIndex = 0;
     $("style").value = memoire.style || "";
     CURSEURS.forEach(c => {
       const valeur = memoire.valeurs && memoire.valeurs[c.id];
@@ -880,6 +910,7 @@ window.addEventListener("resize", dessinerOnde);
 
 $("telechargerWav").onclick = e => telecharger(e.currentTarget, "wav", creerWav);
 $("telechargerMp3").onclick = e => telecharger(e.currentTarget, "mp3", creerMp3);
+$("modele").onchange = memoriser;
 $("telechargerMp4").onclick = e => telecharger(e.currentTarget, "mp4", creerMp4);
 
 function jouer() {
@@ -912,6 +943,7 @@ const secondes = () => Math.round((Date.now() - debut) / 1000);
 const annulation = new AbortController();
 const limite = setTimeout(() => annulation.abort(), 180000);
 let etape = "Google génère la voix";
+const modele = $("modele").value;
 
 const afficher = () => {
   $("etape").textContent = etape + "… " + secondes() + " s";
@@ -920,17 +952,22 @@ $("barre").removeAttribute("value");
 $("progression").hidden = false;
 afficher();
 const chrono = setInterval(afficher, 500);
-log("Envoi du texte (" + texte.length + " caractères), voix " + $("voix").value + ".");
+log("Envoi du texte (" + texte.length + " caractères), voix " + $("voix").value + ", modèle " + nomModele(modele) + ".");
 
 try {
   const reponse = await fetch(WORKER_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-gemini-key": cle },
-    body: JSON.stringify({ text: texte, voice: $("voix").value, style: $("style").value.trim() }),
+    body: JSON.stringify({ text: texte, voice: $("voix").value, model: modele, style: $("style").value.trim() }),
     signal: annulation.signal
   });
   log("Réponse du Worker : " + reponse.status + " après " + secondes() + " s.");
-  if (!reponse.ok) throw new Error(messageErreur(await reponse.text(), reponse.status));
+  const modeleUtilise = reponse.headers.get("x-modele");
+  if (!modeleUtilise && (reponse.ok || reponse.status === 429)) {
+    $("message").textContent = "Worker pas à jour : redéploie-le pour pouvoir choisir le modèle.";
+    log($("message").textContent);
+  }
+  if (!reponse.ok) throw new Error(messageErreur(await reponse.text(), reponse.status, modeleUtilise));
 
   etape = "Réception de l'audio";
   const recu = await recevoirAudio(reponse, (taille, total) => {
