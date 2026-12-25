@@ -6,38 +6,123 @@
 <title>Baudio</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: system-ui, sans-serif;
-    background: #0d1117;
-    color: #e6edf3;
-    min-height: 100dvh;
-    padding: 20px 16px;
-  }
-  main { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; padding-bottom: 100px; }
+body {
+  --verre: rgba(255, 255, 255, .06);
+  --verre-fort: rgba(255, 255, 255, .11);
+  --bord: rgba(255, 255, 255, .14);
+  --doux: #a3adbd;
+  --accent: #ffb861;
+  font-family: system-ui, sans-serif;
+  background: #0a0d14;
+  color: #f2f4f8;
+  color-scheme: dark;
+  min-height: 100dvh;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 16px 20px;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60% 38% at 95% 4%, rgba(255, 150, 70, .34), transparent),
+    radial-gradient(70% 42% at 0% 42%, rgba(30, 165, 175, .32), transparent),
+    radial-gradient(75% 40% at 90% 96%, rgba(80, 95, 225, .32), transparent);
+}
+main { max-width: 560px; margin: 0 auto; display: grid; gap: 16px; padding-bottom: 100px; }
   header { display: flex; justify-content: space-between; align-items: center; }
-  h1 { font-size: 22px; }
-  textarea, input, button { font: inherit; border-radius: 12px; }
-  textarea, input {
-    width: 100%;
-    padding: 14px;
-    background: #161b22;
-    color: inherit;
-    border: 1px solid #30363d;
-  }
-  textarea { min-height: 220px; resize: vertical; }
-  button { border: 0; padding: 14px; cursor: pointer; }
-  #lire { background: #2f81f7; color: #fff; font-weight: 600; font-size: 18px; }
-  #lire:disabled { opacity: .6; }
-  #reglagesBtn { background: #161b22; color: inherit; padding: 8px 14px; }
-  #reglages { display: grid; gap: 10px; }
-  #reglages[hidden], audio[hidden] { display: none; }
-  #enregistrer { background: #238636; color: #fff; }
-  audio { width: 100%; }
-  #message { min-height: 1.4em; color: #f0b429; text-align: center; }
+h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+h2 { font-size: 17px; font-weight: 650; }
+h3 { font-size: 13px; font-weight: 600; color: var(--accent); margin-top: 6px; }
+.carte {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  background: var(--verre);
+  border: 1px solid var(--bord);
+  border-top-color: rgba(255, 255, 255, .28);
+  border-radius: 24px;
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+}
+.ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.puces { display: flex; flex-wrap: wrap; gap: 8px; }
+.note { font-size: 13px; color: var(--doux); font-variant-numeric: tabular-nums; }
+textarea, input, select, button { font: inherit; color: inherit; border-radius: 16px; }
+textarea, input:not([type="range"]), select {
+  width: 100%;
+  padding: 14px;
+  background: rgba(0, 0, 0, .26);
+  border: 1px solid var(--bord);
+}
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 44px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffb861' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 14px center / 20px no-repeat rgba(0, 0, 0, .26);
+}
+option { background: #141925; }
+::placeholder { color: #8d97a8; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+textarea { min-height: 170px; resize: vertical; line-height: 1.5; }
+button {
+  min-height: 48px;
+  padding: 12px 16px;
+  background: var(--verre-fort);
+  border: 1px solid var(--bord);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform .12s ease, background .2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+button:active { transform: scale(.97); background: rgba(255, 255, 255, .2); }
+button:disabled { opacity: .55; cursor: default; }
+.puces button { min-height: 40px; padding: 8px 14px; border-radius: 999px; font-size: 14px; }
+.puces button.actif { border-color: var(--accent); color: var(--accent); }
+main svg { width: 22px; height: 22px; display: block; }
+#lire, #lecture { background: var(--accent); border-color: rgba(255, 255, 255, .4); color: #21160a; }
+#lire { min-height: 56px; font-size: 18px; }
+#reglagesBtn { width: 48px; padding: 0; display: grid; place-items: center; }
+[hidden] { display: none !important; }
+#message { color: var(--accent); text-align: center; }
+#message:empty { display: none; }
 #progression { display: grid; gap: 6px; text-align: center; font-size: 14px; }
-#progression[hidden] { display: none; }
-#barre { width: 100%; height: 10px; accent-color: #2f81f7; }
-#console { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 12px; }
+#barre { width: 100%; height: 10px; accent-color: var(--accent); }
+#lecteurCarte {
+  position: sticky;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  z-index: 5;
+  background: rgba(24, 29, 41, .9);
+}
+#lecture { flex: none; width: 58px; height: 58px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+.onde { position: relative; flex: 1; height: 64px; }
+#onde { width: 100%; height: 100%; display: block; }
+#position { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.onde:focus-within { outline: 1px solid var(--bord); outline-offset: 4px; border-radius: 8px; }
+.curseurs { display: grid; gap: 14px; }
+.curseur { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 15px; }
+.curseur output { font-weight: 650; font-variant-numeric: tabular-nums; }
+.curseur input {
+  grid-column: 1 / -1;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 32px;
+  background: linear-gradient(to right, var(--accent) var(--plein, 50%), rgba(255, 255, 255, .18) var(--plein, 50%)) center / 100% 6px no-repeat;
+  border-radius: 3px;
+  touch-action: pan-y;
+}
+.curseur input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #f2f4f8;
+  border: 6px solid #3a3227;
+  outline: 1px solid var(--accent);
+}
+.telechargements { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#console { gap: 0; }
 #logs {
   margin: 10px 0;
   max-height: 220px;
@@ -48,7 +133,7 @@
   -webkit-user-select: text;
   user-select: text;
 }
-#copier { background: #30363d; color: inherit; width: 100%; }
+#copier { width: 100%; }
 </style>
 <meta property="og:title" content="Baudio">
 <meta name="twitter:title" content="Baudio">
@@ -84,24 +169,79 @@
 <body>
 <main>
   <header>
-    <h1>Voix Algenib</h1>
-    <button id="reglagesBtn" aria-label="Réglages">⚙️</button>
+    <h1>Baudio</h1>
+    <button id="reglagesBtn" aria-label="Clé Gemini">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="8" cy="15" r="4.5"/>
+        <path d="M11.2 11.8 20 3M16 7l3 3"/>
+      </svg>
+    </button>
   </header>
 
-  <section id="reglages" hidden>
-    <input id="cle" type="password" placeholder="Clé API Gemini" autocomplete="off">
+  <section id="reglages" class="carte" hidden>
+    <h2>Clé Gemini</h2>
+    <input id="cle" type="password" placeholder="Clé API Gemini" aria-label="Clé API Gemini" autocomplete="off">
     <button id="enregistrer">Enregistrer</button>
   </section>
 
-  <textarea id="texte" maxlength="3000" placeholder="Écris le texte à lire..."></textarea>
-  <button id="lire">▶ Lire</button>
-  <p id="message"></p>
-  <div id="progression" hidden>
-    <progress id="barre" max="100"></progress>
-    <p id="etape"></p>
-  </div>
-  <audio id="lecteur" controls hidden></audio>
-  <details id="console">
+  <section class="carte">
+    <div class="ligne">
+      <h2>Texte</h2>
+      <span id="compteur" class="note"></span>
+    </div>
+    <textarea id="texte" maxlength="3000" placeholder="Écris le texte à lire..." aria-label="Texte à lire"></textarea>
+    <div id="balises" class="puces" aria-label="Insérer dans le texte">
+      <button data-balise="&lt;short pause&gt;">Pause courte</button>
+      <button data-balise="&lt;long pause&gt;">Pause longue</button>
+      <button data-balise="&lt;sigh&gt;">Soupir</button>
+      <button data-balise="&lt;laugh&gt;">Rire</button>
+    </div>
+    <select id="voix" aria-label="Voix"></select>
+    <input id="style" type="text" maxlength="200" placeholder="Style, ex. : chaleureux et énergique" aria-label="Style de la voix (facultatif)">
+    <button id="lire">Générer la voix</button>
+    <div id="progression" hidden>
+      <progress id="barre" max="100"></progress>
+      <p id="etape"></p>
+    </div>
+    <p id="message" role="status"></p>
+  </section>
+
+  <section id="lecteurCarte" class="carte" hidden>
+    <div class="ligne">
+      <button id="lecture" aria-label="Lecture ou pause">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="lectureIcone" d="M8 5v14l11-7z"/></svg>
+      </button>
+      <div class="onde">
+        <canvas id="onde"></canvas>
+        <input id="position" type="range" min="0" max="1000" value="0" aria-label="Position de lecture">
+      </div>
+    </div>
+    <div class="ligne note">
+      <span id="temps">0:00 / 0:00</span>
+      <span id="etatSon"></span>
+    </div>
+    <audio id="lecteur" hidden></audio>
+  </section>
+
+  <section id="studio" class="carte" hidden>
+    <div class="ligne">
+      <h2>Réglages du son</h2>
+      <span class="note">Sans nouvel appel à Google</span>
+    </div>
+    <div id="ambiances" class="puces"></div>
+    <div id="curseurs" class="curseurs"></div>
+  </section>
+
+  <section id="export" class="carte" hidden>
+    <h2>Télécharger</h2>
+    <div class="telechargements">
+      <button id="telechargerWav">WAV</button>
+      <button id="telechargerMp3">MP3</button>
+    </div>
+    <p class="note">WAV pour le montage vidéo, MP3 pour partager.</p>
+  </section>
+
+  <details id="console" class="carte">
     <summary>Console</summary>
     <pre id="logs"></pre>
     <button id="copier">Copier les logs</button>
@@ -110,29 +250,467 @@
 
 <script>
   const $ = id => document.getElementById(id);
-  let dernierTexte = "";
   const WORKER_URL = "https://voix-algenib.mmm1747lb.workers.dev";
+const FREQUENCE = 48000;
+const VOIX = {
+  Algenib: "rocailleuse", Achernar: "douce", Achird: "amicale", Algieba: "veloutée",
+  Alnilam: "ferme", Aoede: "légère", Autonoe: "lumineuse", Callirrhoe: "détendue",
+  Charon: "informative", Despina: "veloutée", Enceladus: "soufflée", Erinome: "claire",
+  Fenrir: "enthousiaste", Gacrux: "mature", Iapetus: "claire", Kore: "ferme",
+  Laomedeia: "enjouée", Leda: "jeune", Orus: "ferme", Puck: "enjouée",
+  Pulcherrima: "directe", Rasalgethi: "informative", Sadachbia: "vive", Sadaltager: "savante",
+  Schedar: "posée", Sulafat: "chaleureuse", Umbriel: "détendue", Vindemiatrix: "tendre",
+  Zephyr: "lumineuse", Zubenelgenubi: "décontractée"
+};
+const CURSEURS = [
+  { id: "vitesse", groupe: "Rythme", nom: "Vitesse", min: 0.5, max: 2, pas: 0.05, defaut: 1, unite: "×", chiffres: 2 },
+  { id: "hauteur", groupe: "Rythme", nom: "Hauteur de la voix", min: -6, max: 6, pas: 0.5, defaut: 0, unite: " demi-tons", chiffres: 1 },
+  { id: "graves", groupe: "Timbre", nom: "Graves", min: -12, max: 12, pas: 1, defaut: 0, unite: " dB", chiffres: 0 },
+  { id: "clarte", groupe: "Timbre", nom: "Clarté", min: -12, max: 12, pas: 1, defaut: 0, unite: " dB", chiffres: 0 },
+  { id: "puissance", groupe: "Timbre", nom: "Puissance (compression)", min: 0, max: 100, pas: 5, defaut: 0, unite: " %", chiffres: 0 },
+  { id: "volume", groupe: "Timbre", nom: "Volume", min: -20, max: 0, pas: 1, defaut: 0, unite: " dB", chiffres: 0 },
+  { id: "avant", groupe: "Silences", nom: "Silence avant la voix", min: 0, max: 3, pas: 0.1, defaut: 0.5, unite: " s", chiffres: 1 },
+  { id: "apres", groupe: "Silences", nom: "Silence après la voix", min: 0, max: 3, pas: 0.1, defaut: 0.5, unite: " s", chiffres: 1 }
+];
+const AMBIANCES = {
+  "Naturel": {},
+  "Pub": { vitesse: 1.05, graves: 3, clarte: 4, puissance: 60 },
+  "Radio": { hauteur: -1, graves: 5, clarte: 3, puissance: 75 },
+  "Conte": { vitesse: 0.9, graves: 2, clarte: 1, puissance: 25 }
+};
+const etat = {
+  source: null,
+  rythme: null,
+  cleRythme: "",
+  final: null,
+  cretes: [],
+  dureeVoix: 0,
+  avant: 0,
+  passage: 0,
+  nomFichier: "baudio",
+  valeurs: Object.fromEntries(CURSEURS.map(c => [c.id, c.defaut]))
+};
   function log(message) {
     const heure = new Date().toLocaleTimeString("fr-FR");
     $("logs").textContent += "[" + heure + "] " + message + "\n";
     $("logs").scrollTop = $("logs").scrollHeight;
   }
-  async function recevoirAudio(reponse, surProgression) {
-    const total = Number(reponse.headers.get("Content-Length")) || 0;
-    if (!reponse.body) return reponse.blob();
+async function recevoirAudio(reponse, surProgression) {
+  const type = reponse.headers.get("Content-Type") || "";
+  const total = Number(reponse.headers.get("Content-Length")) || 0;
+  if (!reponse.body) return reponse.blob();
 
-    const lecteurFlux = reponse.body.getReader();
-    const morceaux = [];
-    let recu = 0;
-    while (true) {
-      const { done, value } = await lecteurFlux.read();
-      if (done) break;
-      morceaux.push(value);
-      recu += value.length;
-      surProgression(recu, total);
-    }
-    return new Blob(morceaux, { type: "audio/wav" });
+  const lecteurFlux = reponse.body.getReader();
+  const morceaux = [];
+  let recu = 0;
+  while (true) {
+    const { done, value } = await lecteurFlux.read();
+    if (done) break;
+    morceaux.push(value);
+    recu += value.length;
+    surProgression(recu, total);
   }
+  return new Blob(morceaux, { type });
+}
+function messageErreur(texte, statut) {
+  let message = "";
+  try {
+    const data = JSON.parse(texte);
+    const erreur = (Array.isArray(data) ? data[0] : data).error;
+    message = typeof erreur === "string" ? erreur : erreur.message;
+  } catch (e) {}
+  log("Détail de l'erreur : " + (message || texte.slice(0, 300) || "aucun"));
+  if (statut === 429) return "Limite gratuite de Google atteinte. Réessaie plus tard.";
+  return message || "Erreur " + statut;
+}
+async function extraireSon(blob) {
+  if (blob.type.includes("audio")) {
+    $("message").textContent = "Ton Worker n'est pas à jour : la voix et le style choisis sont ignorés.";
+    log("Ancien Worker détecté : redéploie-le.");
+    return blob.arrayBuffer();
+  }
+  const data = JSON.parse(await blob.text());
+  const son = (data.steps || [])
+    .filter(s => s.type === "model_output")
+    .flatMap(s => s.content || [])
+    .filter(c => c.type === "audio")
+    .pop();
+  if (!son || !son.data) throw new Error("Google n'a pas renvoyé d'audio. Réessaie.");
+
+  const binaire = atob(son.data);
+  const octets = new Uint8Array(binaire.length);
+  for (let i = 0; i < binaire.length; i++) octets[i] = binaire.charCodeAt(i);
+  return octets.buffer;
+}
+async function decoder(octets) {
+  const contexte = new OfflineAudioContext(1, 1, FREQUENCE);
+  const tampon = await contexte.decodeAudioData(octets);
+  return tampon.getChannelData(0).slice();
+}
+function maximum(signal) {
+  let max = 0;
+  for (let i = 0; i < signal.length; i++) {
+    const valeur = Math.abs(signal[i]);
+    if (valeur > max) max = valeur;
+  }
+  return max;
+}
+function debutVoix(signal) {
+  const seuil = maximum(signal) * 0.03;
+  const debut = signal.findIndex(valeur => Math.abs(valeur) > seuil);
+  return Math.max(0, Math.round(debut / FREQUENCE * 1000));
+}
+function respirer() {
+  return new Promise(suite => setTimeout(suite, 0));
+}
+/* Change la durée sans changer la hauteur : on recolle de courtes tranches là où les ondes se ressemblent (WSOLA). */
+async function etirer(signal, facteur, perime) {
+  if (Math.abs(facteur - 1) < 0.001) return signal;
+
+  const taille = 1920;
+  const saut = taille / 2;
+  const marge = 600;
+  const longueur = Math.round(signal.length * facteur);
+  const sortie = new Float32Array(longueur + taille);
+  const source = new Float32Array(signal.length + 2 * (taille + marge));
+  source.set(signal);
+
+  const fenetre = new Float32Array(taille);
+  for (let i = 0; i < taille; i++) fenetre[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / taille);
+
+  const ressemblance = (a, b, pas) => {
+    let produit = 0;
+    let energie = 1e-9;
+    for (let i = 0; i < taille; i += pas) {
+      produit += source[a + i] * source[b + i];
+      energie += source[b + i] * source[b + i];
+    }
+    return produit / Math.sqrt(energie);
+  };
+
+  const chercher = (reference, centre, etendue, pas, finesse) => {
+    let meilleur = Math.max(0, centre);
+    let score = -Infinity;
+    for (let d = -etendue; d <= etendue; d += pas) {
+      const essai = centre + d;
+      if (essai < 0 || essai > signal.length + marge) continue;
+      const valeur = ressemblance(reference, essai, finesse);
+      if (valeur > score) {
+        score = valeur;
+        meilleur = essai;
+      }
+    }
+    return meilleur;
+  };
+
+  let position = 0;
+  for (let k = 0; k * saut < longueur; k++) {
+    if (k > 0) {
+      const reference = Math.min(position + saut, signal.length + marge);
+      const ideal = Math.min(Math.round(k * saut / facteur), signal.length);
+      position = chercher(reference, chercher(reference, ideal, marge, 8, 8), 8, 1, 4);
+    }
+    const debut = k * saut;
+    for (let i = 0; i < taille && debut + i < sortie.length; i++) {
+      const poids = k === 0 && i < saut ? 1 : fenetre[i];
+      sortie[debut + i] += source[position + i] * poids;
+    }
+    if (k % 300 === 299) {
+      await respirer();
+      if (perime()) return null;
+    }
+  }
+  return sortie.slice(0, longueur);
+}
+function transposer(signal, taux) {
+  if (taux === 1) return signal;
+  const sortie = new Float32Array(Math.floor(signal.length / taux));
+  for (let i = 0; i < sortie.length; i++) {
+    const position = i * taux;
+    const n = Math.floor(position);
+    const t = position - n;
+    const a = signal[n - 1] || 0;
+    const b = signal[n] || 0;
+    const c = signal[n + 1] || 0;
+    const d = signal[n + 2] || 0;
+    sortie[i] = b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+  }
+  return sortie;
+}
+async function appliquerTimbre(signal, valeurs) {
+  if (!valeurs.graves && !valeurs.clarte && !valeurs.puissance) return signal;
+
+  const contexte = new OfflineAudioContext(1, signal.length + 480, FREQUENCE);
+  const tampon = contexte.createBuffer(1, signal.length, FREQUENCE);
+  tampon.copyToChannel(signal, 0);
+  const lecture = contexte.createBufferSource();
+  lecture.buffer = tampon;
+
+  const graves = contexte.createBiquadFilter();
+  graves.type = "lowshelf";
+  graves.frequency.value = 180;
+  graves.gain.value = valeurs.graves;
+
+  const clarte = contexte.createBiquadFilter();
+  clarte.type = "highshelf";
+  clarte.frequency.value = 3200;
+  clarte.gain.value = valeurs.clarte;
+
+  lecture.connect(graves).connect(clarte);
+  let fin = clarte;
+  if (valeurs.puissance) {
+    const force = valeurs.puissance / 100;
+    fin = contexte.createDynamicsCompressor();
+    fin.threshold.value = -10 - 26 * force;
+    fin.ratio.value = 1.5 + 4.5 * force;
+    fin.knee.value = 12;
+    fin.attack.value = 0.005;
+    fin.release.value = 0.18;
+    clarte.connect(fin);
+  }
+  fin.connect(contexte.destination);
+  lecture.start();
+  return (await contexte.startRendering()).getChannelData(0);
+}
+function finaliser(signal, valeurs) {
+  const avant = Math.round(valeurs.avant * FREQUENCE);
+  const apres = Math.round(valeurs.apres * FREQUENCE);
+  const sortie = new Float32Array(avant + signal.length + apres);
+  const gain = Math.pow(10, (valeurs.volume - 1) / 20) / (maximum(signal) || 1);
+  const adouci = 96;
+  for (let i = 0; i < signal.length; i++) {
+    const bord = Math.min(1, i / adouci, (signal.length - 1 - i) / adouci);
+    sortie[avant + i] = signal[i] * gain * bord;
+  }
+  return sortie;
+}
+function enPcm16(signal) {
+  const pcm = new Int16Array(signal.length);
+  for (let i = 0; i < signal.length; i++) {
+    pcm[i] = Math.round(Math.max(-1, Math.min(1, signal[i])) * 32767);
+  }
+  return pcm;
+}
+function creerWav(signal) {
+  const pcm = enPcm16(signal);
+  const entete = new DataView(new ArrayBuffer(44));
+  const ecrire = (place, mot) => [...mot].forEach((c, i) => entete.setUint8(place + i, c.charCodeAt(0)));
+  ecrire(0, "RIFF");
+  entete.setUint32(4, 36 + pcm.byteLength, true);
+  ecrire(8, "WAVEfmt ");
+  entete.setUint32(16, 16, true);
+  entete.setUint16(20, 1, true);
+  entete.setUint16(22, 1, true);
+  entete.setUint32(24, FREQUENCE, true);
+  entete.setUint32(28, FREQUENCE * 2, true);
+  entete.setUint16(32, 2, true);
+  entete.setUint16(34, 16, true);
+  ecrire(36, "data");
+  entete.setUint32(40, pcm.byteLength, true);
+  return new Blob([entete, pcm], { type: "audio/wav" });
+}
+function chargerMp3() {
+  if (window.lamejs) return Promise.resolve();
+  return new Promise((suite, echec) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js";
+    script.onload = suite;
+    script.onerror = () => {
+      script.remove();
+      echec(new Error("Le MP3 demande une connexion internet. Le WAV marche sans."));
+    };
+    document.head.appendChild(script);
+  });
+}
+async function creerMp3(signal) {
+  await chargerMp3();
+  const pcm = enPcm16(signal);
+  const encodeur = new lamejs.Mp3Encoder(1, FREQUENCE, 192);
+  const morceaux = [];
+  for (let i = 0, tour = 1; i < pcm.length; i += 1152, tour++) {
+    morceaux.push(encodeur.encodeBuffer(pcm.subarray(i, i + 1152)));
+    if (tour % 200 === 0) await respirer();
+  }
+  morceaux.push(encodeur.flush());
+  return new Blob(morceaux, { type: "audio/mpeg" });
+}
+async function telecharger(bouton, extension, creer) {
+  const nom = bouton.textContent;
+  bouton.disabled = true;
+  bouton.textContent = "Préparation…";
+  try {
+    const fichier = await creer(etat.final);
+    const lien = document.createElement("a");
+    lien.href = URL.createObjectURL(fichier);
+    lien.download = etat.nomFichier + "." + extension;
+    lien.click();
+    setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
+    log("Fichier créé : " + lien.download + " (" + Math.round(fichier.size / 1024) + " Ko).");
+  } catch (e) {
+    $("message").textContent = e.message;
+    log("ERREUR téléchargement : " + e.message);
+  } finally {
+    bouton.disabled = false;
+    bouton.textContent = nom;
+  }
+}
+function minutes(secondes) {
+  const total = Math.floor(secondes || 0);
+  return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+}
+function dessinerOnde() {
+  if (!etat.final) return;
+  const toile = $("onde");
+  const echelle = window.devicePixelRatio || 1;
+  const largeur = toile.clientWidth;
+  const hauteur = toile.clientHeight;
+  const nombre = Math.floor(largeur / 5);
+
+  if (etat.cretes.length !== nombre) {
+    const part = etat.final.length / nombre;
+    etat.cretes = Array.from({ length: nombre }, (_, i) =>
+      maximum(etat.final.subarray(Math.floor(i * part), Math.floor((i + 1) * part))));
+  }
+
+  toile.width = largeur * echelle;
+  toile.height = hauteur * echelle;
+  const dessin = toile.getContext("2d");
+  dessin.scale(echelle, echelle);
+  const lecteur = $("lecteur");
+  const avancement = lecteur.duration ? lecteur.currentTime / lecteur.duration : 0;
+  etat.cretes.forEach((crete, i) => {
+    const barre = Math.max(3, crete * hauteur);
+    dessin.fillStyle = i / nombre < avancement ? "#ffb861" : "rgba(255, 255, 255, .38)";
+    dessin.fillRect(i * 5, (hauteur - barre) / 2, 3, barre);
+  });
+
+  $("position").value = Math.round(avancement * 1000);
+  $("temps").textContent = minutes(lecteur.currentTime) + " / " + minutes(lecteur.duration);
+}
+function animer() {
+  dessinerOnde();
+  if (!$("lecteur").paused) requestAnimationFrame(animer);
+}
+async function traiter(nouveau) {
+  if (!etat.source) return;
+  const passage = ++etat.passage;
+  const perime = () => passage !== etat.passage;
+  const valeurs = { ...etat.valeurs };
+  $("etatSon").textContent = "Traitement du son…";
+
+  const cleRythme = valeurs.vitesse + "|" + valeurs.hauteur;
+  if (etat.cleRythme !== cleRythme) {
+    const taux = Math.pow(2, valeurs.hauteur / 12);
+    const etire = await etirer(etat.source, taux / valeurs.vitesse, perime);
+    if (!etire || perime()) return;
+    etat.rythme = transposer(etire, taux);
+    etat.cleRythme = cleRythme;
+  }
+  const timbre = await appliquerTimbre(etat.rythme, valeurs);
+  if (perime()) return;
+
+  const lecteur = $("lecteur");
+  const enLecture = nouveau || !lecteur.paused;
+  const avancement = nouveau ? -1 : (lecteur.currentTime - etat.avant) / (etat.dureeVoix || 1);
+
+  etat.final = finaliser(timbre, valeurs);
+  etat.cretes = [];
+  etat.avant = valeurs.avant;
+  etat.dureeVoix = timbre.length / FREQUENCE;
+
+  if (lecteur.src) URL.revokeObjectURL(lecteur.src);
+  lecteur.src = URL.createObjectURL(creerWav(etat.final));
+  lecteur.onloadedmetadata = () => {
+    if (avancement > 0) lecteur.currentTime = etat.avant + avancement * etat.dureeVoix;
+    dessinerOnde();
+    if (enLecture) jouer();
+  };
+  $("etatSon").textContent = "Prêt";
+}
+function afficherValeurs() {
+  CURSEURS.forEach(c => {
+    const champ = $("c_" + c.id);
+    const valeur = etat.valeurs[c.id];
+    const signe = c.min < 0 && valeur > 0 ? "+" : "";
+    champ.value = valeur;
+    champ.style.setProperty("--plein", (valeur - c.min) / (c.max - c.min) * 100 + "%");
+    $("v_" + c.id).textContent = signe + valeur.toFixed(c.chiffres).replace(".", ",") + c.unite;
+  });
+  [...$("ambiances").children].forEach(bouton => {
+    const reglage = AMBIANCES[bouton.textContent];
+    bouton.classList.toggle("actif", CURSEURS.every(c =>
+      c.groupe === "Silences" || c.id === "volume" || etat.valeurs[c.id] === (reglage[c.id] ?? c.defaut)));
+  });
+}
+function changerValeurs(valeurs) {
+  Object.assign(etat.valeurs, valeurs);
+  afficherValeurs();
+  memoriser();
+  clearTimeout(etat.attente);
+  etat.attente = setTimeout(() => {
+    traiter(false).catch(e => log("ERREUR traitement : " + e.message));
+  }, 250);
+}
+function memoriser() {
+  try {
+    localStorage.setItem("voix_reglages", JSON.stringify({
+      voix: $("voix").value,
+      style: $("style").value,
+      valeurs: etat.valeurs
+    }));
+  } catch (e) {}
+}
+function creerCommandes() {
+  Object.entries(VOIX).forEach(([nom, caractere]) => $("voix").add(new Option(nom + " · voix " + caractere, nom)));
+
+  let groupe = "";
+  CURSEURS.forEach(c => {
+    if (c.groupe !== groupe) {
+      groupe = c.groupe;
+      $("curseurs").insertAdjacentHTML("beforeend", `<h3>${groupe}</h3>`);
+    }
+    $("curseurs").insertAdjacentHTML("beforeend", `
+      <label class="curseur">
+        <span>${c.nom}</span>
+        <output id="v_${c.id}"></output>
+        <input id="c_${c.id}" type="range" min="${c.min}" max="${c.max}" step="${c.pas}">
+      </label>`);
+    $("c_" + c.id).oninput = e => changerValeurs({ [c.id]: Number(e.target.value) });
+  });
+
+  Object.keys(AMBIANCES).forEach(nom => {
+    const bouton = document.createElement("button");
+    bouton.textContent = nom;
+    bouton.onclick = () => {
+      const base = CURSEURS.filter(c => c.groupe !== "Silences" && c.id !== "volume").map(c => [c.id, c.defaut]);
+      changerValeurs({ ...Object.fromEntries(base), ...AMBIANCES[nom] });
+    };
+    $("ambiances").appendChild(bouton);
+  });
+}
+function restaurer() {
+  try {
+    const memoire = JSON.parse(lireStockage("voix_reglages") || "{}");
+    if (VOIX[memoire.voix]) $("voix").value = memoire.voix;
+    $("style").value = memoire.style || "";
+    CURSEURS.forEach(c => {
+      const valeur = memoire.valeurs && memoire.valeurs[c.id];
+      if (valeur >= c.min && valeur <= c.max) etat.valeurs[c.id] = valeur;
+    });
+  } catch (e) {}
+  afficherValeurs();
+}
+function compter() {
+  $("compteur").textContent = $("texte").value.length + " / 3000";
+}
+function creerNom(texte) {
+  const debut = texte
+    .replace(/<[^>]*>/g, " ")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .match(/[a-z0-9]+/g) || [];
+  return ["baudio", ...debut.slice(0, 5)].join("-");
+}
 
   function lireStockage(cle) {
     try { return localStorage.getItem(cle) || ""; } catch (e) { return ""; }
@@ -163,17 +741,52 @@
     } catch (e) {
       log("Impossible d'enregistrer la clé sur ce téléphone.");
     }
-    dernierTexte = "";
-    $("reglages").hidden = true;
-    $("message").textContent = "Réglages enregistrés.";
+$("reglages").hidden = true;
+$("message").textContent = "Clé enregistrée.";
   };
+creerCommandes();
+restaurer();
+compter();
 
-  function jouer() {
-    $("lecteur").currentTime = 0;
-    $("lecteur").play().catch(() => {
-      $("message").textContent = "Appuie sur ▶ dans le lecteur.";
-    });
-  }
+$("texte").oninput = compter;
+$("voix").onchange = memoriser;
+$("style").onchange = memoriser;
+
+$("balises").onclick = e => {
+  const balise = e.target.dataset.balise;
+  if (!balise) return;
+  const champ = $("texte");
+  champ.setRangeText(" " + balise + " ", champ.selectionStart, champ.selectionEnd, "end");
+  champ.value = champ.value.slice(0, 3000);
+  compter();
+};
+
+$("lecture").onclick = () => {
+  if ($("lecteur").paused) jouer();
+  else $("lecteur").pause();
+};
+$("lecteur").onplay = () => {
+  $("lectureIcone").setAttribute("d", "M7 5h4v14H7zM13 5h4v14h-4z");
+  animer();
+};
+$("lecteur").onpause = () => {
+  $("lectureIcone").setAttribute("d", "M8 5v14l11-7z");
+};
+$("lecteur").onseeked = dessinerOnde;
+$("position").oninput = e => {
+  $("lecteur").currentTime = e.target.value / 1000 * ($("lecteur").duration || 0);
+};
+window.addEventListener("resize", dessinerOnde);
+
+$("telechargerWav").onclick = e => telecharger(e.currentTarget, "wav", creerWav);
+$("telechargerMp3").onclick = e => telecharger(e.currentTarget, "mp3", creerMp3);
+
+function jouer() {
+  if ($("lecteur").ended) $("lecteur").currentTime = 0;
+  $("lecteur").play().catch(e => {
+    if (e.name === "NotAllowedError") $("message").textContent = "Appuie sur le bouton de lecture.";
+  });
+}
 
   $("lire").onclick = async () => {
     const texte = $("texte").value.trim();
@@ -189,67 +802,70 @@
       return;
     }
 
-    $("message").textContent = "";
-    if (texte === dernierTexte) return jouer();
+$("message").textContent = "";
+$("lecteur").pause();
+$("lire").disabled = true;
+$("lire").textContent = "Génération…";
+const debut = Date.now();
+const secondes = () => Math.round((Date.now() - debut) / 1000);
+const annulation = new AbortController();
+const limite = setTimeout(() => annulation.abort(), 180000);
+let etape = "Google génère la voix";
 
-    $("lire").disabled = true;
-    $("lire").textContent = "Génération...";
-    const debut = Date.now();
-    const secondes = () => Math.round((Date.now() - debut) / 1000);
-    const annulation = new AbortController();
-    const limite = setTimeout(() => annulation.abort(), 120000);
-    let etape = "Google génère la voix";
+const afficher = () => {
+  $("etape").textContent = etape + "… " + secondes() + " s";
+};
+$("barre").removeAttribute("value");
+$("progression").hidden = false;
+afficher();
+const chrono = setInterval(afficher, 500);
+log("Envoi du texte (" + texte.length + " caractères), voix " + $("voix").value + ".");
 
-    const afficher = () => {
-      $("etape").textContent = etape + "… " + secondes() + " s";
-    };
-    $("barre").removeAttribute("value");
-    $("progression").hidden = false;
+try {
+  const reponse = await fetch(WORKER_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-gemini-key": cle },
+    body: JSON.stringify({ text: texte, voice: $("voix").value, style: $("style").value.trim() }),
+    signal: annulation.signal
+  });
+  log("Réponse du Worker : " + reponse.status + " après " + secondes() + " s.");
+  if (!reponse.ok) throw new Error(messageErreur(await reponse.text(), reponse.status));
+
+  etape = "Réception de l'audio";
+  const recu = await recevoirAudio(reponse, (taille, total) => {
+    if (total) $("barre").value = Math.round(taille / total * 100);
+    etape = "Réception de l'audio (" + Math.round(taille / 1024) + " Ko)";
     afficher();
-    const chrono = setInterval(afficher, 500);
-    log("Envoi du texte (" + texte.length + " caractères).");
+  });
+  log("Audio reçu : " + Math.round(recu.size / 1024) + " Ko en " + secondes() + " s.");
 
-    try {
-      const reponse = await fetch(WORKER_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-gemini-key": cle },
-        body: JSON.stringify({ text: texte }),
-        signal: annulation.signal
-      });
-      log("Réponse du Worker : " + reponse.status + " après " + secondes() + " s.");
-      if (!reponse.ok) {
-        const data = await reponse.json().catch(() => ({}));
-        throw new Error(data.error || "Erreur " + reponse.status);
-      }
+  $("barre").removeAttribute("value");
+  etape = "Traitement du son";
+  afficher();
+  etat.source = await decoder(await extraireSon(recu));
+  etat.cleRythme = "";
+  etat.nomFichier = creerNom(texte);
 
-      etape = "Réception de l'audio";
-      const audio = await recevoirAudio(reponse, (recu, total) => {
-        if (!total) return;
-        const pourcent = Math.round(recu / total * 100);
-        $("barre").value = pourcent;
-        etape = "Réception de l'audio " + pourcent + " %";
-        afficher();
-      });
-      log("Audio reçu : " + Math.round(audio.size / 1024) + " Ko en " + secondes() + " s.");
+  const depart = debutVoix(etat.source);
+  log("Durée d'origine : " + (etat.source.length / FREQUENCE).toFixed(1) + " s. La voix commence à " + depart + " ms.");
+  if (depart < 10) log("Aucune marge au début du son de Google : si un mot manque, génère à nouveau.");
 
-      URL.revokeObjectURL($("lecteur").src);
-      $("lecteur").src = URL.createObjectURL(audio);
-      $("lecteur").hidden = false;
-      dernierTexte = texte;
-      jouer();
-    } catch (e) {
-      let erreur = e.message;
-      if (e.name === "AbortError") erreur = "Pas de réponse après 2 minutes. Réessaie.";
-      else if (e instanceof TypeError) erreur = "Impossible de joindre le Worker.";
-      $("message").textContent = erreur;
-      log("ERREUR : " + erreur + " (" + e.name + " : " + e.message + ")");
-    } finally {
-      clearInterval(chrono);
-      clearTimeout(limite);
-      $("progression").hidden = true;
-      $("lire").disabled = false;
-      $("lire").textContent = "▶ Lire";
-    }
+  $("lecteurCarte").hidden = $("studio").hidden = $("export").hidden = false;
+  await traiter(true);
+  log("Son prêt.");
+} catch (e) {
+  let erreur = e.message;
+  if (e.name === "AbortError") erreur = "Pas de réponse après 3 minutes. Réessaie.";
+  else if (e instanceof TypeError) erreur = "Impossible de joindre le Worker.";
+  $("message").textContent = erreur;
+  log("ERREUR : " + erreur + " (" + e.name + " : " + e.message + ")");
+} finally {
+  clearInterval(chrono);
+  clearTimeout(limite);
+  $("progression").hidden = true;
+  $("lire").disabled = false;
+  $("lire").textContent = "Générer la voix";
+}
   };
 </script>
 <!-- mastercode:modules:start -->
