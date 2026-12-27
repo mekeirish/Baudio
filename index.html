@@ -122,6 +122,43 @@ main svg { width: 22px; height: 22px; display: block; }
   outline: 1px solid var(--accent);
 }
 .telechargements { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#ouvrirEffets { display: flex; align-items: center; justify-content: center; gap: 8px; }
+#ouvrirStyles { flex: none; }
+#liste {
+  width: calc(100% - 24px);
+  max-width: 536px;
+  max-height: 62dvh;
+  margin: auto auto calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 0;
+  overflow: hidden;
+  color: inherit;
+  background: rgba(22, 27, 39, .84);
+  border: 1px solid var(--bord);
+  border-top-color: rgba(255, 255, 255, .32);
+  border-radius: 28px;
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(28px) saturate(170%);
+}
+#liste[open] { display: flex; animation: monter .22s ease-out; }
+#liste::backdrop { background: rgba(5, 7, 12, .5); }
+@keyframes monter {
+  from { transform: translateY(40px); opacity: 0; }
+}
+.listeCorps { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px 16px 0; }
+#fermerListe { flex: none; width: 48px; padding: 0; display: grid; place-items: center; }
+#listeContenu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  gap: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -16px;
+  padding: 0 16px 20px;
+}
+#listeContenu h3 { grid-column: 1 / -1; }
+#listeContenu button { display: flex; flex-direction: column; gap: 2px; min-height: 0; padding: 12px; text-align: left; }
+#listeContenu .note { font-weight: 400; line-height: 1.35; }
 #telechargerMp4 { grid-column: 1 / -1; }
 #console { gap: 0; }
 #logs {
@@ -191,18 +228,19 @@ main svg { width: 22px; height: 22px; display: block; }
       <span id="compteur" class="note"></span>
     </div>
     <textarea id="texte" maxlength="3000" placeholder="Écris le texte à lire..." aria-label="Texte à lire"></textarea>
-    <div id="balises" class="puces" aria-label="Insérer dans le texte">
-      <button data-balise="&lt;short pause&gt;">Pause courte</button>
-      <button data-balise="&lt;long pause&gt;">Pause longue</button>
-      <button data-balise="&lt;sigh&gt;">Soupir</button>
-      <button data-balise="&lt;laugh&gt;">Rire</button>
-    </div>
+<button id="ouvrirEffets">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#ffb861" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  Ajouter un effet
+</button>
     <select id="voix" aria-label="Voix"></select>
 <select id="modele" aria-label="Modèle de Google">
   <option value="gemini-3.8-flash-tts">Flash · la meilleure qualité</option>
   <option value="gemini-3.8-flash-lite-tts">Flash-Lite · la réserve</option>
 </select>
-    <input id="style" type="text" maxlength="200" placeholder="Style, ex. : chaleureux et énergique" aria-label="Style de la voix (facultatif)">
+<div class="ligne">
+  <input id="style" type="text" maxlength="200" placeholder="Style, ex. : chaleureux et énergique" aria-label="Style de la voix (facultatif)">
+  <button id="ouvrirStyles">Styles</button>
+</div>
     <button id="lire">Générer la voix</button>
     <div id="progression" hidden>
       <progress id="barre" max="100"></progress>
@@ -252,6 +290,20 @@ main svg { width: 22px; height: 22px; display: block; }
     <pre id="logs"></pre>
     <button id="copier">Copier les logs</button>
   </details>
+<dialog id="liste" aria-labelledby="listeTitre">
+  <div class="listeCorps">
+    <div class="ligne">
+      <div>
+        <h2 id="listeTitre"></h2>
+        <p id="listeNote" class="note"></p>
+      </div>
+      <button id="fermerListe" aria-label="Fermer la liste">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div id="listeContenu"></div>
+  </div>
+</dialog>
 </main>
 
 <script>
@@ -283,6 +335,83 @@ const AMBIANCES = {
   "Pub": { vitesse: 1.05, graves: 3, clarte: 4, puissance: 60 },
   "Radio": { hauteur: -1, graves: 5, clarte: 3, puissance: 75 },
   "Conte": { vitesse: 0.9, graves: 2, clarte: 1, puissance: 25 }
+};
+/* [balise comprise par Google, nom affiché, quand l'utiliser] */
+const EFFETS = {
+  "Pauses": [
+    ["short pause", "Pause courte", "Un temps entre deux idées"],
+    ["long pause", "Pause longue", "Laisse monter la tension"]
+  ],
+  "Souffle": [
+    ["breath", "Respiration", "Avant une phrase importante"],
+    ["heavy breath", "Respiration forte", "Peur, effort"],
+    ["gasp", "Souffle coupé", "Surprise, choc"],
+    ["pant", "Essoufflement", "Après une course"],
+    ["exhales", "Expiration", "La pression retombe"],
+    ["sigh", "Soupir", "Fatigue, regret"],
+    ["phew", "Ouf", "Soulagement"],
+    ["pff", "Pff", "Dédain, lassitude"],
+    ["yawn", "Bâillement", "Ennui, sommeil"]
+  ],
+  "Voix": [
+    ["whispers", "Chuchotement", "Secret, confidence"],
+    ["shout", "Voix criée", "Appel, ordre"],
+    ["scream", "Hurlement", "Terreur, rage"],
+    ["shriek", "Cri aigu", "Frayeur soudaine"],
+    ["cheer", "Cri de joie", "Victoire, fête"],
+    ["throat-clearing", "Raclement de gorge", "Gêne, prise de parole"],
+    ["cough", "Toux", "Malaise, fumée"],
+    ["sneeze", "Éternuement", "Touche comique"],
+    ["tsk", "Tsk", "Reproche"],
+    ["hiss", "Sifflement", "Menace, douleur vive"]
+  ],
+  "Rires": [
+    ["chuckle", "Petit rire", "Complicité, ironie douce"],
+    ["laugh", "Rire", "Joie franche"],
+    ["laughter", "Éclats de rire", "Rire prolongé"],
+    ["giggle", "Gloussement", "Malice, timidité"],
+    ["snicker", "Ricanement", "Moquerie"],
+    ["cackle", "Rire de méchant", "Folie, triomphe"],
+    ["snort", "Rire par le nez", "Mépris amusé"]
+  ],
+  "Tristesse et douleur": [
+    ["cry", "Pleurs", "Chagrin"],
+    ["sob", "Sanglot", "Voix qui se brise"],
+    ["whimper", "Gémissement", "Peur, faiblesse"],
+    ["groan", "Râle", "Douleur, épuisement"]
+  ],
+  "Colère et effort": [
+    ["argh", "Argh", "Frustration"],
+    ["grr", "Grr", "Agacement"],
+    ["growl", "Grondement", "Menace"],
+    ["grunt", "Grognement", "Effort physique"]
+  ]
+};
+/* [texte envoyé à Google, nom affiché, description si différente du texte] */
+const STYLES = {
+  "Narration": [
+    ["voix basse et tendue, rythme lent, suspense", "Suspense"],
+    ["ton épique et intense, chaque phrase très marquée, comme une bande-annonce", "Bande-annonce"],
+    ["posé, clair et curieux, comme un documentaire", "Documentaire"],
+    ["chaleureux et doux, comme une histoire racontée le soir", "Conte"],
+    ["mystérieux, lent, comme un secret qu'on dévoile", "Mystère"],
+    ["neutre et précis, rythme régulier, comme un journal", "Journal"]
+  ],
+  "Émotion": [
+    ["chuchoté, intime, tout près du micro", "Confidence"],
+    ["froid et sec, colère retenue", "Colère contenue"],
+    ["paniqué, souffle court, rythme rapide", "Peur"],
+    ["fragile et lent, au bord des larmes", "Tristesse"],
+    ["joyeux, souriant, plein d'élan", "Joie"],
+    ["ironique, détaché, sourire en coin", "Ironie"]
+  ],
+  "Persuasion": [
+    ["énergique, souriant et convaincant, comme une publicité", "Publicité"],
+    ["solennel et puissant, adressé à une foule", "Discours"]
+  ],
+  "Retour au naturel": [
+    ["", "Aucun style", "Google choisit le ton d'après le texte"]
+  ]
 };
 const etat = {
   source: null,
@@ -833,6 +962,76 @@ function restaurer() {
 function compter() {
   $("compteur").textContent = $("texte").value.length + " / 3000";
 }
+/* L'effet se place au curseur, sans jamais couper un mot, sa ponctuation ou un autre effet. */
+function trouverPlace() {
+  const texte = $("texte").value;
+  let place = $("texte").selectionStart;
+  if (place === 0) return 0;
+
+  const ouverture = texte.lastIndexOf("<", place - 1);
+  const balise = ouverture < 0 ? null : texte.slice(ouverture).match(/^<[a-z -]+>/);
+  if (balise && place < ouverture + balise[0].length) place = ouverture + balise[0].length;
+
+  const lettre = /[\p{L}\p{M}\p{N}'’-]/u;
+  while (place < texte.length && lettre.test(texte[place - 1]) && lettre.test(texte[place])) place++;
+
+  const ponctuation = texte.slice(place).match(/^[ \u00a0\u202f]?[.,;:!?…»)،؛؟]+/);
+  if (ponctuation && lettre.test(texte[place - 1])) place += ponctuation[0].length;
+  return place;
+}
+function decrirePlace(place) {
+  const avant = $("texte").value.slice(0, place).replace(/\s+/g, " ").trim();
+  if (!avant) return "Placé au début du texte.";
+  return "Placé après « " + (avant.length > 28 ? "…" + avant.slice(-28).trim() : avant) + " »";
+}
+function insererEffet(balise, nom) {
+  const champ = $("texte");
+  const place = trouverPlace();
+  const espaceAvant = place > 0 && !/\s/.test(champ.value[place - 1]) ? " " : "";
+  const espaceApres = /\s/.test(champ.value[place] || "") ? "" : " ";
+  const ajout = espaceAvant + "<" + balise + ">" + espaceApres;
+  if (champ.value.length + ajout.length > 3000) {
+    $("message").textContent = "Plus assez de place : le texte est limité à 3000 caractères.";
+    return;
+  }
+  const lieu = decrirePlace(place);
+  champ.setRangeText(ajout, place, place, "end");
+  compter();
+  $("message").textContent = nom + " : " + lieu.charAt(0).toLowerCase() + lieu.slice(1);
+}
+function choisirStyle(style) {
+  $("style").value = style;
+  memoriser();
+}
+function ouvrirListe(titre, note, groupes, choisir) {
+  const contenu = $("listeContenu");
+  $("listeTitre").textContent = titre;
+  $("listeNote").textContent = note;
+  $("message").textContent = "";
+  contenu.replaceChildren();
+
+  Object.entries(groupes).forEach(([groupe, choix]) => {
+    const titreGroupe = document.createElement("h3");
+    titreGroupe.textContent = groupe;
+    contenu.append(titreGroupe);
+
+    choix.forEach(([valeur, nom, usage]) => {
+      const bouton = document.createElement("button");
+      const detail = document.createElement("span");
+      detail.className = "note";
+      detail.textContent = usage || valeur;
+      bouton.append(nom, detail);
+      bouton.onclick = () => {
+        $("liste").close();
+        choisir(valeur, nom);
+      };
+      contenu.append(bouton);
+    });
+  });
+
+  $("liste").showModal();
+  contenu.scrollTop = 0;
+}
 function creerNom(texte) {
   const debut = texte
     .replace(/<[^>]*>/g, " ")
@@ -882,13 +1081,15 @@ $("texte").oninput = compter;
 $("voix").onchange = memoriser;
 $("style").onchange = memoriser;
 
-$("balises").onclick = e => {
-  const balise = e.target.dataset.balise;
-  if (!balise) return;
-  const champ = $("texte");
-  champ.setRangeText(" " + balise + " ", champ.selectionStart, champ.selectionEnd, "end");
-  champ.value = champ.value.slice(0, 3000);
-  compter();
+$("ouvrirEffets").onclick = () => {
+  ouvrirListe("Effets de voix", decrirePlace(trouverPlace()), EFFETS, insererEffet);
+};
+$("ouvrirStyles").onclick = () => {
+  ouvrirListe("Style de la voix", "S'applique à tout le texte.", STYLES, choisirStyle);
+};
+$("fermerListe").onclick = () => $("liste").close();
+$("liste").onclick = e => {
+  if (e.target === $("liste")) $("liste").close();
 };
 
 $("lecture").onclick = () => {
